@@ -56,14 +56,21 @@ class fluxrss extends eqLogic {
         $this->setConfiguration('url',$url);
     }
 
+    /**
+     * Echappe un texte pour le XML, sans toucher aux entités déjà saisies (&amp;)
+     */
+    public static function xml($_value) {
+        return htmlspecialchars((string) $_value, ENT_QUOTES | ENT_XML1, 'UTF-8', false);
+    }
+
     public function updateRss($item) {
         log::add('fluxrss', 'debug', 'Item : ' . $item);
         $rssfeed = '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
         $rssfeed .= '<rss version="2.0">' . PHP_EOL;
         $rssfeed .= '<channel>' . PHP_EOL;
-        $rssfeed .= '<title>' . $this->getConfiguration('title') . '</title>' . PHP_EOL;
-        $rssfeed .= '<link>' . $this->getConfiguration('link') . '</link>' . PHP_EOL;
-        $rssfeed .= '<description>' . $this->getConfiguration('description') . '</description>' . PHP_EOL;
+        $rssfeed .= '<title>' . self::xml($this->getConfiguration('title')) . '</title>' . PHP_EOL;
+        $rssfeed .= '<link>' . self::xml($this->getConfiguration('link')) . '</link>' . PHP_EOL;
+        $rssfeed .= '<description>' . self::xml($this->getConfiguration('description')) . '</description>' . PHP_EOL;
         $rssfeed .= '<language>fr</language>' . PHP_EOL;
         $rssfeed .= '<copyright>Copyright (C) 2017 Jeedom</copyright>' . PHP_EOL;
 
@@ -103,7 +110,10 @@ class fluxrss extends eqLogic {
 	
 public function resetRss() {
         log::add('fluxrss', 'debug', 'Reset');
-        unlink(dirname(__FILE__) . '/../../data/' . $this->getId());
+        $file = dirname(__FILE__) . '/../../data/' . $this->getId();
+        if (file_exists($file)) {
+            unlink($file);
+        }
     }
 
 }
@@ -120,9 +130,9 @@ class fluxrssCmd extends cmd {
 		    $link = (isset($message[1])) ? $message[1]:'';
 		    $item = '';
 		    $item .= '<item>' . PHP_EOL;
-		    $item .= '<title>' . trim($_options['title']) . '</title>' . PHP_EOL;
-		    $item .= '<description><![CDATA[' . $description . ']]></description>' . PHP_EOL;
-		    $item .= '<link>' . $link . '</link>' . PHP_EOL;
+		    $item .= '<title>' . fluxrss::xml(trim($_options['title'])) . '</title>' . PHP_EOL;
+		    $item .= '<description><![CDATA[' . str_replace(']]>', ']]]]><![CDATA[>', $description) . ']]></description>' . PHP_EOL;
+		    $item .= '<link>' . fluxrss::xml(trim($link)) . '</link>' . PHP_EOL;
 		    $item .= '<pubDate>' . date("D, d M Y H:i:s O", strtotime('now')) . '</pubDate>' . PHP_EOL;
 		    $item .= '</item>' . PHP_EOL;
 		    $eqLogic->updateRss($item);
